@@ -7,6 +7,13 @@ An offline demonstration for Chartered Accountants, in two parts:
 
 Neither part touches real files. See [the presenter script](SEMINAR.md) for setup, keys and talking points.
 
+## Seminar slides
+
+From the BCAS Tech Tuesdays webinar, 29 December 2026:
+
+- [Handout (PDF)](presentation/BCAS_Ransomware_Cybersecurity_CA_Firms_29Dec2026_Handout.pdf): all 35 slides, for reading and follow-up.
+- [Presentation (PowerPoint)](presentation/BCAS_Ransomware_Cybersecurity_CA_Firms_29Dec2026.pptx): with speaker notes. Nine slides are hidden in the slide show to save time.
+
 ## Run the demonstration
 
 Launch the EXE in a normal Windows 10 or 11 x64 session. No administrator rights are needed. Press F11 for full screen, F2 for the next step, F9 to reset and Esc to leave full screen. At 1×, the attack takes about ten seconds and recovery about four.
