@@ -1,14 +1,19 @@
 # Ransomware Awareness Simulator
 
-An offline Windows desktop demonstration for Chartered Accountants. Explore twelve fictional accounting and audit documents, see how a ransomware incident interrupts work, and compare recovery with a decryption key and an offline backup.
+An offline demonstration for Chartered Accountants, in two parts:
+
+- **Simulator** (`web/ransomware-awareness-simulator.exe`): a realistic office desktop. A GST mail arrives, its Excel attachment is opened, macros are enabled, and 36 fictional files are locked before a ransom note takes over. Recovery, red flags, business impact and audit controls follow.
+- **Excel workbook** (`excel/GST_Reconciliation_Demo.xlsm`): a real macro workbook with a “Click me for GST Reconciliation” button. The macro changes only its own sheets and restores them.
+
+Neither part touches real files. See [the presenter script](SEMINAR.md) for setup, keys and talking points.
 
 ## Run the demonstration
 
-Launch `ransomware-awareness-simulator.exe` in a normal Windows 10 or 11 x64 user session. No administrator privileges or runtime installation should be needed for the static CRT build. The presenter name and theme can be changed in the toolbar. Press Escape to leave full screen. Use Emergency exit or the normal window close control to end the presentation.
+Launch the EXE in a normal Windows 10 or 11 x64 session. No administrator rights are needed. Press F11 for full screen, F2 for the next step, F9 to reset and Esc to leave full screen. At 1×, the attack takes about ten seconds and recovery about four.
 
-At 1×, the attack takes about ten seconds and recovery takes about four seconds. Use Reset demonstration before trying the other recovery method. Reset clears the simulated incident, calculator edits, speed, and technical panel. It retains the current presenter name, theme, and presentation mode for the session.
+## Rebuild the workbook
 
-The supplied EXE was cross-compiled for Windows x64 and staged in `web/`. See the validation report for the checksum and test limits.
+`python excel/build_workbook.py` creates the workbook from the readable source in `excel/DemoMacro.bas`. It needs desktop Excel, pywin32, and Excel's “Trust access to the VBA project object model” option during the build. Switch that option off afterwards.
 
 ## Build on Windows
 
@@ -27,4 +32,4 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 ```
 
-See [the five-minute presenter script](SEMINAR.md), [safety architecture](SAFETY.md), and [validation report](VALIDATION.md).
+See [the presenter script](SEMINAR.md), [safety architecture](SAFETY.md), and [validation report](VALIDATION.md).

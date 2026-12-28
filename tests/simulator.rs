@@ -13,22 +13,22 @@ fn attack(demo: &mut Simulation) {
     demo.start();
     demo.tick(seconds(5), 1.);
     assert_eq!(demo.phase(), Phase::Attack);
-    assert_eq!(demo.cursor(), 6);
+    assert_eq!(demo.cursor(), 18);
     demo.tick(seconds(5), 1.);
     assert_eq!(demo.phase(), Phase::Ransom);
-    assert_eq!(demo.cursor(), 12);
+    assert_eq!(demo.cursor(), 36);
 }
 
 #[test]
-fn generates_twelve_distinct_fictional_documents() {
+fn generates_distinct_fictional_documents() {
     let files = samples();
-    assert_eq!(files.len(), 12);
+    assert_eq!(files.len(), 36);
     let names: std::collections::HashSet<_> = files.iter().map(|file| file.name).collect();
-    assert_eq!(names.len(), 12);
+    assert_eq!(names.len(), 36);
     assert!(files.iter().all(|file| !file.bytes().is_empty()));
     let json = serde_json::to_value(files).unwrap();
-    assert_eq!(json[0]["name"], "TrialBalance.xlsx");
-    assert_eq!(json[11]["category"], "Accounting");
+    assert_eq!(json[0]["name"], "Trial Balance FY 2025-26.xlsx");
+    assert_eq!(json[35]["folder"], "Clients");
 }
 
 #[test]
@@ -42,9 +42,9 @@ fn transitions_pause_and_resume() {
     assert_eq!(demo.cursor(), 0);
     demo.set_paused(false);
     demo.tick(seconds(2), 2.5);
-    assert_eq!(demo.cursor(), 6);
+    assert_eq!(demo.cursor(), 18);
     assert!(demo.preview(0).is_none());
-    assert!(demo.preview(11).is_some());
+    assert!(demo.preview(35).is_some());
     demo.tick(seconds(5), 1.);
     assert_eq!(demo.phase(), Phase::Ransom);
 }
@@ -57,7 +57,7 @@ fn recovers_and_verifies_every_sample_using_either_method() {
         demo.recover(method);
         assert_eq!(demo.phase(), Phase::Recover);
         demo.tick(seconds(2), 1.);
-        assert_eq!(demo.cursor(), 6);
+        assert_eq!(demo.cursor(), 18);
         demo.tick(seconds(2), 1.);
         assert_eq!(demo.phase(), Phase::Restored);
         assert_eq!(demo.affected_bytes(), 0);

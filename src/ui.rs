@@ -1,10 +1,11 @@
 use crate::{
     app::{App, Page},
-    education::LESSONS,
+    desktop,
+    education::{LESSONS, RED_FLAGS},
     impact::rupees,
     simulation::{Method, Phase},
 };
-use eframe::egui::{self, Color32, RichText, Ui};
+use eframe::egui::{self, Button, Color32, FontId, RichText, Ui};
 
 fn red(ui: &Ui) -> Color32 {
     if ui.visuals().dark_mode {
@@ -20,332 +21,140 @@ fn green(ui: &Ui) -> Color32 {
         Color32::from_rgb(19, 104, 62)
     }
 }
+fn title(ui: &mut Ui, value: &str) {
+    ui.label(RichText::new(value).font(FontId::new(32., desktop::bold())));
+    ui.add_space(10.);
+}
 
 pub fn show(app: &mut App, ctx: &egui::Context) {
-    egui::TopBottomPanel::top("presenter").show(ctx, |ui| {
-        ui.add_space(6.);
-        ui.heading("Ransomware Awareness Simulator");
-        ui.strong("EDUCATIONAL SIMULATION — NO REAL FILES AFFECTED");
-        ui.horizontal_wrapped(|ui| {
-            ui.label("Presenter");
-            ui.add(egui::TextEdit::singleline(&mut app.presenter).desired_width(175.));
-            if ui
-                .button(if app.dark {
-                    "Light theme"
-                } else {
-                    "Dark theme"
-                })
-                .clicked()
-            {
-                app.dark = !app.dark;
-                ctx.set_visuals(if app.dark {
-                    egui::Visuals::dark()
-                } else {
-                    egui::Visuals::light()
-                });
-            }
-            if ui
-                .button(if app.full_screen {
-                    "Exit full screen"
-                } else {
-                    "Full screen"
-                })
-                .clicked()
-            {
-                app.set_full_screen(ctx, !app.full_screen);
-            }
-            if ui
-                .button(RichText::new("Emergency exit").color(red(ui)))
-                .clicked()
-            {
-                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
-            }
+    if app.bar {
+        egui::TopBottomPanel::top("presenter").show(ctx, |ui| {
+            ui.add_space(4.);
+            controls(app, ui);
+            ui.add_space(4.);
         });
-        ui.separator();
-        toolbar(app, ui);
-        ui.separator();
-        ui.horizontal_wrapped(|ui| {
-            ui.selectable_value(&mut app.page, Page::Explorer, "File explorer");
-            ui.selectable_value(&mut app.page, Page::Impact, "Business impact");
-            ui.selectable_value(&mut app.page, Page::Lessons, "Cybersecurity and audit");
-        });
-        ui.add_space(5.);
-    });
+    }
+    if app.page == Page::Live {
+        egui::CentralPanel::default()
+            .frame(egui::Frame::NONE)
+            .show(ctx, |ui| desktop::show(app, ui));
+        return;
+    }
     egui::CentralPanel::default().show(ctx, |ui| {
-        egui::ScrollArea::both()
-            .auto_shrink([false, false])
-            .show(ui, |ui| match app.page {
-                Page::Explorer => explorer(app, ui),
-                Page::Ransom => ransom(app, ui),
-                Page::Impact => impact(app, ui),
-                Page::Lessons => lessons(ui),
+        ui.style_mut()
+            .text_styles
+            .iter_mut()
+            .for_each(|(style, font)| {
+                font.size = match style {
+                    egui::TextStyle::Heading => 26.,
+                    _ => 18.,
+                };
             });
+        egui::Frame::new().inner_margin(28.).show(ui, |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .show(ui, |ui| match app.page {
+                    Page::RedFlags => red_flags(ui),
+                    Page::Impact => impact(app, ui),
+                    _ => lessons(&app.presenter, ui),
+                });
+        });
     });
 }
-fn toolbar(app: &mut App, ui: &mut Ui) {
+
+/// Presenter controls, hidden from the audience in full screen (F1 toggles).
+fn controls(app: &mut App, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
     let phase = app.demo.phase();
     let running = matches!(phase, Phase::Attack | Phase::Recover);
     ui.horizontal_wrapped(|ui| {
-        if ui
-            .add_enabled(phase == Phase::Ready, egui::Button::new("Start simulation"))
-            .clicked()
-        {
-            app.demo.start();
-            app.page = Page::Explorer;
-            app.previous = std::time::Instant::now();
+        if ui.button("Go live (F11)").clicked() {
+            app.set_full_screen(&ctx, true);
         }
         if ui
-            .add_enabled(running && !app.demo.paused(), egui::Button::new("Pause"))
+            .add_enabled(
+                !running && app.page != Page::Lessons,
+                Button::new("Next step (F2)"),
+            )
             .clicked()
         {
-            app.demo.set_paused(true);
+            app.next();
         }
-        if ui
-            .add_enabled(running && app.demo.paused(), egui::Button::new("Resume"))
-            .clicked()
-        {
-            app.demo.set_paused(false);
+        let label = if app.demo.paused() {
+            "Resume (F4)"
+        } else {
+            "Pause (F4)"
+        };
+        if ui.add_enabled(running, Button::new(label)).clicked() {
+            app.demo.set_paused(!app.demo.paused());
         }
+        ui.checkbox(&mut app.technical, "Behind the scenes (F3)");
+        for (label, method) in [
+            ("Restore from backup", Method::Backup),
+            ("Recover with key", Method::Key),
+        ] {
+            if ui
+                .add_enabled(phase == Phase::Ransom, Button::new(label))
+                .clicked()
+            {
+                app.recover(method);
+            }
+        }
+        if ui.button("Reset (F9)").clicked() {
+            app.reset();
+        }
+        if ui.button("Hide controls (F1)").clicked() {
+            app.bar = false;
+        }
+        if ui.button(RichText::new("Exit").color(red(ui))).clicked() {
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    });
+    ui.horizontal_wrapped(|ui| {
+        ui.selectable_value(&mut app.page, Page::Live, "Live demo");
+        ui.selectable_value(&mut app.page, Page::RedFlags, "Red flags");
+        ui.selectable_value(&mut app.page, Page::Impact, "Business impact");
+        ui.selectable_value(&mut app.page, Page::Lessons, "Controls and audit");
+        ui.separator();
         ui.add(
             egui::Slider::new(&mut app.speed, 0.25..=4.)
                 .text("Speed ×")
                 .fixed_decimals(2),
         );
-        ui.checkbox(&mut app.technical, "Show technical details");
-    });
-    ui.horizontal_wrapped(|ui| {
         if ui
-            .add_enabled(
-                phase == Phase::Ransom,
-                egui::Button::new("Show ransom screen"),
-            )
+            .button(if app.dark {
+                "Light theme"
+            } else {
+                "Dark theme"
+            })
             .clicked()
         {
-            app.page = Page::Ransom;
-        }
-        for (label, method) in [
-            ("Demonstrate decryption", Method::Key),
-            ("Demonstrate backup recovery", Method::Backup),
-        ] {
-            if ui
-                .add_enabled(phase == Phase::Ransom, egui::Button::new(label))
-                .clicked()
-            {
-                app.demo.recover(method);
-                app.page = Page::Explorer;
-            }
-        }
-        if ui.button("Reset demonstration").clicked() {
-            app.demo.reset();
-            app.impact = Default::default();
-            app.page = Page::Explorer;
-            app.selected = 0;
-            app.technical = false;
-            app.speed = 1.;
-        }
-    });
-}
-fn icon(ui: &mut Ui, size: f32, locked: bool) {
-    let (rect, _) = ui.allocate_exact_size(egui::vec2(size, size), egui::Sense::hover());
-    let rect = rect.shrink(size * 0.12);
-    let paint = ui.painter();
-    if locked {
-        let color = red(ui);
-        let shackle = egui::Rect::from_min_max(
-            rect.min + egui::vec2(size * 0.16, 0.),
-            rect.max - egui::vec2(size * 0.16, size * 0.29),
-        );
-        paint.rect_stroke(
-            shackle,
-            size * 0.18,
-            egui::Stroke::new(size * 0.08, color),
-            egui::StrokeKind::Inside,
-        );
-        let body = egui::Rect::from_min_max(rect.min + egui::vec2(0., size * 0.32), rect.max);
-        paint.rect_filled(body, size * 0.09, color);
-        paint.circle_filled(body.center(), size * 0.055, Color32::from_rgb(28, 15, 22));
-    } else {
-        let color = ui.visuals().text_color();
-        paint.rect_stroke(
-            rect.shrink2(egui::vec2(size * 0.10, 0.)),
-            2.,
-            egui::Stroke::new(1.4_f32, color),
-            egui::StrokeKind::Inside,
-        );
-        for offset in [-0.13, 0.05, 0.23] {
-            let center = rect.center() + egui::vec2(0., size * offset);
-            paint.line_segment(
-                [
-                    center - egui::vec2(size * 0.16, 0.),
-                    center + egui::vec2(size * 0.16, 0.),
-                ],
-                egui::Stroke::new(1.0_f32, color),
-            );
-        }
-    }
-}
-fn explorer(app: &mut App, ui: &mut Ui) {
-    let demo = &mut app.demo;
-    ui.heading(r"Virtual Explorer   /   C:\HackedFolder");
-    ui.label(format!("{} fictional files", demo.samples().len()));
-    match demo.phase() {
-        Phase::Ready => {
-            if ui.button("Start Attack Simulation").clicked() {
-                demo.start();
-                app.previous = std::time::Instant::now();
-            }
-        }
-        Phase::Attack | Phase::Recover => {
-            let stage = if demo.phase() == Phase::Attack {
-                "Affected"
+            app.dark = !app.dark;
+            ctx.set_theme(if app.dark {
+                egui::Theme::Dark
             } else {
-                "Restored"
-            };
-            ui.add(egui::ProgressBar::new(demo.progress()).show_percentage());
-            ui.label(format!(
-                "{stage} {} of {}  ·  {} B currently affected{}",
-                demo.cursor(),
-                demo.samples().len(),
-                demo.affected_bytes(),
-                if demo.paused() { "  ·  Paused" } else { "" }
-            ));
-        }
-        Phase::Restored => {
-            ui.colored_label(
-                green(ui),
-                format!(
-                    "Recovery successful. All {} restored files match their originals.",
-                    demo.samples().len()
-                ),
-            );
-        }
-        Phase::Error => {
-            ui.colored_label(
-                red(ui),
-                "Verification failed. Reset the demonstration to continue.",
-            );
-        }
-        Phase::Ransom => {
-            ui.colored_label(
-                red(ui),
-                format!(
-                    "{} locked files  ·  {} B affected",
-                    demo.samples().len(),
-                    demo.affected_bytes()
-                ),
-            );
-        }
-    }
-    ui.add_space(8.);
-    egui::Grid::new("files")
-        .striped(true)
-        .spacing([15., 5.])
-        .show(ui, |ui| {
-            for label in ["", "Name", "Category", "Size", "File type", "Status"] {
-                ui.strong(label);
-            }
-            ui.end_row();
-            for (index, sample) in demo.samples().iter().enumerate() {
-                let locked = demo.locked(index);
-                let name = if locked {
-                    format!(
-                        "{}.locked",
-                        sample
-                            .name
-                            .rsplit_once('.')
-                            .map_or(sample.name, |(stem, _)| stem)
-                    )
-                } else {
-                    sample.name.into()
-                };
-                icon(ui, 17., locked);
-                ui.selectable_value(&mut app.selected, index, name);
-                ui.label(sample.category);
-                ui.label(format!("{} B", sample.bytes().len()));
-                ui.label(if locked {
-                    "Locked"
-                } else {
-                    match sample.name.rsplit('.').next() {
-                        Some("xlsx") => "Spreadsheet",
-                        Some("docx") => "Document",
-                        _ => "PDF",
-                    }
-                });
-                if locked {
-                    ui.colored_label(red(ui), "Encrypted");
-                } else if demo.restored(index) {
-                    ui.colored_label(green(ui), "Restored");
-                } else {
-                    ui.label("Available");
-                }
-                ui.end_row();
-            }
-        });
-    ui.separator();
-    ui.heading("Selected document");
-    if let Some(preview) = demo.preview(app.selected) {
-        ui.label(preview);
-    } else {
-        ui.label("Preview unavailable while this sample is locked.");
-    }
-    if app.technical {
-        if let Some(sealed) = demo.technical(app.selected) {
-            let (ciphertext, tag) = sealed.bytes.split_at(sealed.bytes.len() - 16);
-            ui.group(|ui| {
-                ui.strong("AES-256-GCM · internally generated sample");
-                ui.label(demo.samples()[app.selected].text());
-                ui.label(format!("Encryption time  {:.2?}", sealed.elapsed));
-                for (label, data) in [
-                    ("Nonce", sealed.nonce.as_slice()),
-                    ("Authentication tag", tag),
-                    ("Ciphertext", ciphertext),
-                ] {
-                    ui.label(label);
-                    let mut hex = data
-                        .iter()
-                        .map(|byte| format!("{byte:02x}"))
-                        .collect::<Vec<_>>()
-                        .join(" ");
-                    ui.add(
-                        egui::TextEdit::multiline(&mut hex)
-                            .interactive(false)
-                            .desired_width(510.)
-                            .desired_rows(2),
-                    );
-                }
+                egui::Theme::Light
             });
-        } else {
-            ui.label("Select a locked sample to inspect the encryption details.");
         }
-    }
-}
-fn ransom(app: &App, ui: &mut Ui) {
-    let seconds = app.demo.seconds_remaining() as i64;
-    let timer = chrono::TimeDelta::seconds(seconds);
-    egui::Frame::new().fill(Color32::from_rgb(24, 15, 21)).inner_margin(24.).corner_radius(12.).show(ui, |ui| {
-        ui.visuals_mut().override_text_color = Some(Color32::from_rgb(241, 227, 234));
-        ui.visuals_mut().dark_mode = true;
-        icon(ui, 82., true);
-        ui.label(RichText::new("YOUR FILES HAVE BEEN ENCRYPTED!").size(34.).strong().color(red(ui)));
-        ui.label("Your accounting records, financial statements, tax returns and audit working papers are inaccessible.");
-        ui.add_space(16.);
-        ui.heading(format!("Simulated ransom demand  {}", rupees(app.impact.ransom).trim_end_matches(".00")));
-        ui.heading(format!("Time remaining  {:02}:{:02}:{:02}", timer.num_hours(), timer.num_minutes() % 60, seconds % 60));
-        ui.label("The countdown is illustrative and has no effect on the files.");
-        ui.add_space(14.);
-        egui::Grid::new("ransom-stats").spacing([24., 9.]).show(ui, |ui| {
-            for (label, value) in [
-                ("Files affected", app.demo.samples().len().to_string()),
-                ("Data affected", format!("{} B of sample data", app.demo.affected_bytes())),
-                ("Business applications affected", "4 simulated workflows · accounting, tax, payroll and audit".into()),
-                ("Estimated operational downtime", format!("{} hours", app.impact.downtime)),
-            ] { ui.strong(label); ui.label(value); ui.end_row(); }
-        });
+        ui.label("Presenter");
+        ui.add(egui::TextEdit::singleline(&mut app.presenter).desired_width(160.));
     });
+}
+
+fn red_flags(ui: &mut Ui) {
+    title(ui, "Six moments when this attack could have been stopped");
+    let bold = |value: &str| RichText::new(value).font(FontId::new(20., desktop::bold()));
+    let (bad, good) = (red(ui), green(ui));
+    for (index, (name, seen, action)) in RED_FLAGS.iter().enumerate() {
+        ui.label(bold(&format!("{}.  {name}", index + 1)).color(bad));
+        ui.label(*seen);
+        ui.label(RichText::new(*action).color(good));
+        ui.add_space(13.);
+    }
 }
 fn impact(app: &mut App, ui: &mut Ui) {
     let impact = &mut app.impact;
-    ui.heading("Business impact calculator");
+    title(ui, "What does this cost the firm?");
     egui::Grid::new("impact-inputs")
         .spacing([20., 8.])
         .show(ui, |ui| {
@@ -386,8 +195,8 @@ fn impact(app: &mut App, ui: &mut Ui) {
         rupees(impact.ransom)
     ));
 }
-fn lessons(ui: &mut Ui) {
-    ui.heading("Cybersecurity and audit lessons");
+fn lessons(presenter: &str, ui: &mut Ui) {
+    title(ui, "Controls and audit lessons");
     for (name, controls) in LESSONS {
         egui::CollapsingHeader::new(*name)
             .default_open(true)
@@ -401,4 +210,6 @@ fn lessons(ui: &mut Ui) {
     }
     ui.heading("3-2-1 backup strategy");
     ui.label("Keep three copies of the data, including the working copy. Use two different types of storage media and keep one copy off-site. Protect an offline or immutable copy and test restoration periodically.");
+    ui.add_space(16.);
+    ui.label(format!("Presented by {presenter}"));
 }

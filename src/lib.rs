@@ -1,5 +1,6 @@
 pub mod app;
 mod crypto_demo;
+mod desktop;
 mod education;
 pub mod impact;
 mod recovery;

@@ -76,6 +76,9 @@ impl Simulation {
     pub fn set_paused(&mut self, paused: bool) {
         self.paused = paused;
     }
+    pub fn method(&self) -> Method {
+        self.method
+    }
     pub fn cursor(&self) -> usize {
         self.cursor
     }

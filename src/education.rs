@@ -23,3 +23,36 @@ pub const LESSONS: &[(&str, &[(&str, &str)])] = &[
         ("Business continuity planning", "Plan how critical services and statutory deadlines will be managed during disruption."),
     ]),
 ];
+
+pub const RED_FLAGS: &[(&str, &str, &str)] = &[
+    (
+        "Sender address",
+        "The name says “GST Compliance Cell” but the domain is gst-itc-helpdesk.example.",
+        "Read the full address. Government mail uses official government domains.",
+    ),
+    (
+        "Artificial urgency",
+        "“Before 11:59 PM today” and “ITC will be blocked” push you to skip checking.",
+        "Log in to the portal yourself. A real notice will be there.",
+    ),
+    (
+        "Macro attachment",
+        "The file ends in .xlsm. The final “m” means it can carry program code.",
+        "Treat an unexpected .xlsm like an unexpected .exe.",
+    ),
+    (
+        "“Enable Content” request",
+        "The mail told the user to switch protection off.",
+        "Never enable macros because a mail or document asks you to.",
+    ),
+    (
+        "One-click promise",
+        "“Click me for GST Reconciliation” ran the attacker’s code with the user’s own access.",
+        "Use firm-approved tools, digitally signed and from a known source.",
+    ),
+    (
+        "Nothing looked wrong",
+        "A progress bar kept the user waiting while files were being locked.",
+        "Files renaming by themselves? Unplug the network and call IT immediately.",
+    ),
+];
