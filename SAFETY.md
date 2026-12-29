@@ -7,7 +7,7 @@ The private encryption function accepts a sample whose plaintext field can be po
 | Area | Implementation |
 | --- | --- |
 | Host files and persistence | The app reads up to four standard Windows font files, read-only, for a familiar look. It does not open, modify, enumerate or delete any other host file. No session persistence feature is enabled. |
-| Networking | The desktop app implements no network requests, remote destinations, or payment flow. The independent static download page uses a normal user-activated link. |
+| Networking | The desktop app implements no network requests, remote destinations, or payment flow. |
 | Countdown | Reaches zero and remains there. Both recovery options remain available and file state is preserved. |
 | Operating system | The app uses ordinary windowing and an OS random source. It has no registry writes, privilege escalation, startup registration, propagation, security bypass or process termination logic. |
 | Presenter control | The app runs only in its visible window. Escape exits full screen, and Exit closes the app through the normal window mechanism. Closing discards session state. |
@@ -20,4 +20,4 @@ The desktop, mail, spreadsheet and file list are drawn inside the app window. Th
 
 ## Excel workbook
 
-`excel/DemoMacro.bas` is the complete macro module. The workbook adds only two short event handlers, which prevent saving in the locked state and allow clean closing. The code contains no file, network, shell, registry or encryption calls and does not run on opening. It replaces cells in its own sheets with random characters and copies the originals back from a hidden sheet. While the ransom note is showing, Excel is switched to full screen. This is reversed on restore or close.
+The complete macro is inside `demo/GST_Reconciliation_Demo.xlsm`; press Alt+F11 in Excel to read it. Apart from the demo module there are only two short event handlers, which prevent saving in the locked state and allow clean closing. The code contains no file, network, shell, registry or encryption calls and does not run on opening. It replaces cells in its own sheets with random characters and copies the originals back from a hidden sheet. While the ransom note is showing, Excel is switched to full screen. This is reversed on restore or close.

@@ -14,7 +14,7 @@ Verified on Windows 11 on 28 December 2026 with a 1920 × 1080 display and deskt
 
 Not tested: a second monitor or projector, Windows 10, other Excel versions, and antivirus products on other computers.
 
-SHA-256 of the staged EXE:
+SHA-256 of `demo/ransomware-awareness-simulator.exe`:
 
 ```text
 6664c0103ead67ccb747b587e0c16081d01375648e8ea662a8540d1446256d21

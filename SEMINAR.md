@@ -2,7 +2,7 @@
 
 ## Before the audience arrives
 
-1. Copy `web/ransomware-awareness-simulator.exe` and `excel/GST_Reconciliation_Demo.xlsm` to the presentation laptop's local disk.
+1. Copy `demo/ransomware-awareness-simulator.exe` and `demo/GST_Reconciliation_Demo.xlsm` to the presentation laptop's local disk.
 2. In Excel, choose File > Options > Trust Center > Trust Center Settings > Macro Settings > **Disable VBA macros with notification**. Without this the yellow “Enable Content” bar does not appear. It is also the safer everyday setting.
 3. Open the workbook once and check that the yellow bar appears. Excel remembers a workbook after “Enable Content” is clicked, so keep an unopened copy for the live session. If Windows marks the file as downloaded, Excel blocks macros with a red bar. For this file only, use right-click > Properties > Unblock.
 4. Connect the projector, open the simulator, drag it to the projector screen and press F11.
